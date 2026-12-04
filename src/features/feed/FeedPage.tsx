@@ -8,6 +8,10 @@ import { Card } from '../../components/ui/Card';
 import { formatRelativeTime } from '../../utils/formatDate';
 import { PostMedia } from '../../components/shared/PostMedia';
 
+function getPostCreatedAt(post: { created_at?: string; createdAt?: string }): string {
+  return post.created_at ?? post.createdAt ?? '';
+}
+
 export function FeedPage() {
   const feed = useInfiniteQuery({
     queryKey: ['public-feed'],
@@ -43,17 +47,20 @@ export function FeedPage() {
       )}
 
       <div className="divide-y divide-[var(--color-border)]" role="feed" aria-label="Latest public posts">
-        {posts.map((post) => (
-          <article key={post.id} className="py-5 first:pt-0" aria-label={`Post from ${formatRelativeTime(post.created_at)}`}>
-            <time className="font-mono text-xs text-[var(--color-text-muted)]" dateTime={post.created_at}>
-              {formatRelativeTime(post.created_at)}
-            </time>
-            <Link to={`/posts/${post.id}`} className="post-content mt-2 block max-w-prose text-[1.02rem] leading-7 hover:text-[var(--color-accent)] focus-visible:outline-offset-4">
-              {post.content}
-            </Link>
-            <PostMedia items={post.media} visibility={post.visibility} />
-          </article>
-        ))}
+        {posts.map((post) => {
+          const createdAt = getPostCreatedAt(post);
+          return (
+            <article key={post.id} className="py-5 first:pt-0" aria-label={`Post from ${formatRelativeTime(createdAt)}`}>
+              <time className="font-mono text-xs text-[var(--color-text-muted)]" dateTime={createdAt}>
+                {formatRelativeTime(createdAt)}
+              </time>
+              <Link to={`/posts/${post.id}`} className="post-content mt-2 block max-w-prose text-[1.02rem] leading-7 hover:text-[var(--color-accent)] focus-visible:outline-offset-4">
+                {post.content}
+              </Link>
+              <PostMedia items={post.media} visibility={post.visibility} />
+            </article>
+          );
+        })}
       </div>
 
       {feed.hasNextPage && (
