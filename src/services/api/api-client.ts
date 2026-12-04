@@ -231,8 +231,9 @@ async function request<T>(
 ): Promise<T> {
   const { params, requireAuth = true, skipRefresh = false, headers, ...fetchOptions } = options;
 
-  // Build URL with query params
-  const url = new URL(buildUrl(path));
+  // Build URL with query params - handle relative URLs in dev mode
+  const baseUrl = buildUrl(path);
+  const url = isDev ? new URL(baseUrl, window.location.origin) : new URL(baseUrl);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
