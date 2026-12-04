@@ -1,6 +1,6 @@
 /**
  * Login Page
- * Authentication form with email/password.
+ * Authentication form with email or username and password.
  */
 
 import { useState } from 'react';
@@ -28,7 +28,7 @@ export function LoginPage() {
     setFormError('');
 
     if (!identifier || !password) {
-      setFormError('Please enter both email and password');
+      setFormError('Please enter your email or username and password');
       return;
     }
 
@@ -64,12 +64,12 @@ export function LoginPage() {
             )}
 
             <Input
-              label="Email"
-              type="email"
+              label="Email or username"
+              type="text"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
+              placeholder="you@example.com or username"
+              autoComplete="username"
               required
               disabled={isLoading}
             />

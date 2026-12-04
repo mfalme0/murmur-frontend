@@ -4,7 +4,7 @@
  */
 
 import React, { type ReactNode } from 'react';
-import { Outlet, NavLink, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Button';
 import { Avatar } from '../ui/Avatar';
 import { useAuth } from '../../services/auth/auth-service';
@@ -109,14 +109,7 @@ function LogoIcon({ className = 'w-8 h-8' }: { className?: string }) {
 }
 
 export function ApplicationShell() {
-  const location = useLocation();
-  const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-
-  const handleLogout = async () => {
-    await logout();
-    setMobileMenuOpen(false);
-  };
 
   return (
     <div className="min-h-screen bg-[var(--color-background)] flex flex-col">
@@ -156,19 +149,19 @@ export function ApplicationShell() {
 
       <div className="flex flex-1 lg:pt-0">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:flex-col fixed lg:static inset-y-0 left-0 z-30 w-64 bg-[var(--color-surface)] border-r border-[var(--color-border)] flex-shrink-0">
+        <aside className="hidden lg:flex lg:flex-col fixed inset-y-0 left-0 z-30 w-64 bg-[var(--color-surface)] border-r border-[var(--color-border)] flex-shrink-0">
           <DesktopNavContent />
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 lg:ml-64 min-w-0">
+        <main className="flex-1 lg:ml-64 xl:mr-80 min-w-0">
           <div className="lg:pt-0 pt-16 lg:pt-0">
             <Outlet />
           </div>
         </main>
 
         {/* Right Sidebar - Desktop */}
-        <aside className="hidden xl:flex fixed xl:static inset-y-0 right-0 z-20 w-80 bg-[var(--color-surface)] border-l border-[var(--color-border)] flex-shrink-0">
+        <aside className="hidden xl:flex fixed inset-y-0 right-0 z-20 w-80 bg-[var(--color-surface)] border-l border-[var(--color-border)] flex-shrink-0">
           <RightSidebarContent />
         </aside>
       </div>
@@ -301,10 +294,9 @@ function MobileNavContent({ onClose }: { onClose: () => void }) {
       </ul>
 
       {/* Compose Button */}
-      <Button variant="primary" className="w-full mb-4" onClick={() => handleNavClick('/compose')}>
-        <ComposeIcon />
-        <span>Compose</span>
-      </Button>
+      <NavLink to="/compose" onClick={onClose} className="btn btn-primary w-full mb-4">
+        <ComposeIcon /><span>Compose</span>
+      </NavLink>
 
       {/* User Info */}
       {isAuthenticated && user && (
@@ -342,44 +334,34 @@ function MobileNavContent({ onClose }: { onClose: () => void }) {
 }
 
 function RightSidebarContent() {
-  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [search, setSearch] = React.useState('');
+
+  const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = search.trim();
+    if (query) navigate(`/explore?q=${encodeURIComponent(query)}`);
+  };
 
   return (
     <div className="flex flex-col h-full p-4 overflow-y-auto">
       {/* Search */}
-      <div className="mb-6">
+      <form className="mb-6" onSubmit={submitSearch}>
         <label htmlFor="global-search" className="sr-only">Search</label>
         <div className="relative">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
           <input
             id="global-search"
             type="search"
-            placeholder="Search Murmur..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search public posts..."
             className="input pl-10"
             aria-label="Search"
           />
         </div>
-      </div>
-
-      {/* Suggested Accounts */}
-      <section className="mb-6" aria-labelledby="suggested-heading">
-        <h2 id="suggested-heading" className="text-sm font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-3">
-          Suggested
-        </h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          Suggestions appear here when you follow people.
-        </p>
-      </section>
-
-      {/* Trending Topics */}
-      <section className="mb-6" aria-labelledby="trending-heading">
-        <h2 id="trending-heading" className="text-sm font-semibold text-[var(--color-text-secondary)] uppercase tracking-wider mb-3">
-          Trending
-        </h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          Trending topics appear here when available.
-        </p>
-      </section>
+        <button type="submit" className="sr-only">Search public posts</button>
+      </form>
 
       {/* Product Info */}
       <section aria-labelledby="about-heading">

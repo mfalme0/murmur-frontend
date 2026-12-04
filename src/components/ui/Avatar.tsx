@@ -3,7 +3,7 @@
  * User avatar with fallback initials.
  */
 
-import { type HTMLAttributes, type ImgHTMLAttributes } from 'react';
+import { type ImgHTMLAttributes } from 'react';
 
 interface AvatarProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   src?: string | null;

@@ -2,6 +2,8 @@
 
 Maps every frontend feature to its documented backend capability from `frontend-api-reference.md`.
 
+> **Contract source status:** `frontend-api-reference.md` is not present in this checkout. The endpoint names and check marks below are inherited from this map and have not been independently verified against the backend specification during the current build. Treat them as provisional. The client implementation and TypeScript types are not a substitute for the source contract.
+
 | Frontend Feature | Backend Capability | Contract Verified | Notes |
 |---|---|---|---|
 | **Authentication** | | | |
@@ -78,9 +80,9 @@ Maps every frontend feature to its documented backend capability from `frontend-
 | Liveness | `GET /health/live` | ✅ | Process alive |
 | Readiness | `GET /health/ready` | ✅ | DB + deps |
 
-## Missing Backend Capabilities (Frontend Placeholders)
+## Missing Backend Capabilities (Unavailable in the Frontend)
 
-The following frontend features are implemented with mock data but require backend endpoints:
+The following features do not have documented backend endpoints and are intentionally not presented as working frontend features:
 
 1. **User Registration** - Need `POST /auth/register`
 2. **Password Reset** - Need `POST /auth/password/reset` + `POST /auth/password/reset/confirm`

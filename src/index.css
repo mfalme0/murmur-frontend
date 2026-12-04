@@ -50,6 +50,20 @@
   --transition-slow: 300ms ease;
 }
 
+:root[data-theme="light"] {
+  --color-background: #F5F7F8;
+  --color-surface: #FFFFFF;
+  --color-elevated: #EDF1F3;
+  --color-border: #D6DEE2;
+  --color-text-primary: #172027;
+  --color-text-secondary: #46545D;
+  --color-text-muted: #687983;
+  --color-accent: #527B18;
+  --color-accent-muted: #EAF2DD;
+  --color-danger: #B63D3D;
+  --color-success: #347A4B;
+}
+
 /* Base styles */
 @layer base {
   * {
@@ -138,19 +152,27 @@
   }
 
   .btn-primary {
-    @apply btn bg-[var(--color-accent)] text-[var(--color-background)] hover:bg-[var(--color-accent)]/90 active:bg-[var(--color-accent)]/70;
+    @apply bg-[var(--color-accent)] text-[var(--color-background)];
+    &:hover { background-color: color-mix(in srgb, var(--color-accent) 90%, transparent); }
+    &:active { background-color: color-mix(in srgb, var(--color-accent) 70%, transparent); }
   }
 
   .btn-secondary {
-    @apply btn bg-[var(--color-elevated)] text-[var(--color-text-primary)] border border-[var(--color-border)] hover:bg-[var(--color-border)] active:bg-[var(--color-border)]/80;
+    @apply bg-[var(--color-elevated)] text-[var(--color-text-primary)] border border-[var(--color-border)];
+    &:hover { background-color: var(--color-border); }
+    &:active { background-color: color-mix(in srgb, var(--color-border) 80%, transparent); }
   }
 
   .btn-ghost {
-    @apply btn bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-border)];
+    @apply bg-transparent text-[var(--color-text-secondary)];
+    &:hover { background-color: var(--color-elevated); color: var(--color-text-primary); }
+    &:active { background-color: var(--color-border); }
   }
 
   .btn-danger {
-    @apply btn bg-[var(--color-danger)] text-white hover:bg-[var(--color-danger)]/90 active:bg-[var(--color-danger)]/70;
+    @apply bg-[var(--color-danger)] text-white;
+    &:hover { background-color: color-mix(in srgb, var(--color-danger) 90%, transparent); }
+    &:active { background-color: color-mix(in srgb, var(--color-danger) 70%, transparent); }
   }
 
   .btn-sm {
@@ -162,12 +184,12 @@
   }
 
   /* Input base */
-  .input {
+  .input, .textarea {
     @apply w-full px-4 py-2.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] transition-colors duration-150 focus:border-[var(--color-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent)];
   }
 
   .textarea {
-    @apply input min-h-[100px] resize-y;
+    @apply min-h-[100px] resize-y;
   }
 
   /* Avatar */
@@ -176,19 +198,19 @@
   }
 
   .avatar-sm {
-    @apply avatar w-8 h-8 text-xs;
+    @apply w-8 h-8 text-xs;
   }
 
   .avatar-md {
-    @apply avatar w-10 h-10 text-sm;
+    @apply w-10 h-10 text-sm;
   }
 
   .avatar-lg {
-    @apply avatar w-12 h-12 text-base;
+    @apply w-12 h-12 text-base;
   }
 
   .avatar-xl {
-    @apply avatar w-16 h-16 text-lg;
+    @apply w-16 h-16 text-lg;
   }
 
   /* Badge */
@@ -197,11 +219,11 @@
   }
 
   .badge-accent {
-    @apply badge bg-[var(--color-accent-muted)] text-[var(--color-accent)];
+    @apply bg-[var(--color-accent-muted)] text-[var(--color-accent)];
   }
 
   .badge-muted {
-    @apply badge bg-[var(--color-elevated)] text-[var(--color-text-muted)] border border-[var(--color-border)];
+    @apply bg-[var(--color-elevated)] text-[var(--color-text-muted)] border border-[var(--color-border)];
   }
 
   /* Divider */
@@ -220,7 +242,8 @@
   }
 
   .post-content a {
-    @apply link;
+    @apply text-[var(--color-accent)] transition-colors duration-150;
+    &:hover { text-decoration: underline; }
   }
 
   .post-content code {
@@ -241,19 +264,19 @@
   }
 
   .skeleton-text {
-    @apply skeleton h-4 w-full;
+    @apply h-4 w-full;
   }
 
   .skeleton-text-short {
-    @apply skeleton-text w-3/4;
+    @apply w-3/4;
   }
 
   .skeleton-avatar {
-    @apply skeleton rounded-full w-10 h-10;
+    @apply rounded-full w-10 h-10;
   }
 
   .skeleton-button {
-    @apply skeleton h-10 w-24 rounded-lg;
+    @apply h-10 w-24 rounded-lg;
   }
 }
 

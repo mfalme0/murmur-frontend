@@ -14,23 +14,19 @@ import {
   OwnerPrincipal,
   ChangePasswordRequest,
   SessionsResponse,
-  Session,
   RegisterDeviceRequest,
   RegisterDeviceResponse,
-  Device,
   DevicesResponse,
   PublicFeedResponse,
   PublicPost,
   PublicSearchParams,
   PublicSearchResponse,
-  OwnerPost,
   CreatePostRequest,
   UpdatePostRequest,
   PostsListParams,
   PostsListResponse,
   PostResponse,
   ResolveConflictRequest,
-  PostRevision,
   PostRevisionsResponse,
   PushSyncRequest,
   PushSyncResponse,
@@ -102,11 +98,12 @@ export function isTokenExpired(): boolean {
 
 interface RequestOptions {
   method?: string;
-  body?: string;
+  body?: BodyInit | null;
   headers?: HeadersInit;
   params?: Record<string, string | number | boolean | undefined>;
   requireAuth?: boolean;
   skipRefresh?: boolean;
+  signal?: AbortSignal;
 }
 
 class ApiErrorClass extends Error {
@@ -170,6 +167,10 @@ async function fetchWithTimeout(
 ): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  const callerSignal = options.signal;
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) abortFromCaller();
+  else callerSignal?.addEventListener('abort', abortFromCaller, { once: true });
 
   try {
     return await fetch(url, {
@@ -178,6 +179,7 @@ async function fetchWithTimeout(
     });
   } finally {
     clearTimeout(timeoutId);
+    callerSignal?.removeEventListener('abort', abortFromCaller);
   }
 }
 
@@ -327,11 +329,11 @@ export const api = {
 
   // Public Feed
   public: {
-    feed: (cursor?: string, limit = 20) =>
-      request<PublicFeedResponse>('/public/feed', { params: { cursor, limit }, requireAuth: false }),
+    feed: (cursor?: string, limit = 20, signal?: AbortSignal) =>
+      request<PublicFeedResponse>('/public/feed', { params: { cursor, limit }, requireAuth: false, signal }),
 
-    post: (postId: string) =>
-      request<PublicPost>(`/public/posts/${postId}`, { requireAuth: false }),
+    post: (postId: string, signal?: AbortSignal) =>
+      request<PublicPost>(`/public/posts/${postId}`, { requireAuth: false, signal }),
 
     unlistedPost: (shareToken: string) =>
       request<PublicPost>(`/public/u/${shareToken}`, { requireAuth: false }),
@@ -342,8 +344,8 @@ export const api = {
     mediaContent: (mediaId: string) =>
       fetchWithTimeout(buildUrl(`/public/media/${mediaId}/content`), {}),
 
-    search: (params: PublicSearchParams) =>
-      request<PublicSearchResponse>('/public/search', { params: params as unknown as Record<string, string | number | boolean | undefined>, requireAuth: false }),
+    search: (params: PublicSearchParams, signal?: AbortSignal) =>
+      request<PublicSearchResponse>('/public/search', { params: params as unknown as Record<string, string | number | boolean | undefined>, requireAuth: false, signal }),
   },
 
   // Owner Posts
@@ -351,11 +353,11 @@ export const api = {
     create: (data: CreatePostRequest) =>
       request<PostResponse>('/posts', { method: 'POST', body: JSON.stringify(data), requireAuth: true }),
 
-    list: (params: PostsListParams = {}) =>
-      request<PostsListResponse>('/posts', { params: params as Record<string, string | number | boolean | undefined>, requireAuth: true }),
+    list: (params: PostsListParams = {}, signal?: AbortSignal) =>
+      request<PostsListResponse>('/posts', { params: params as Record<string, string | number | boolean | undefined>, requireAuth: true, signal }),
 
-    get: (postId: string) =>
-      request<PostResponse>(`/posts/${postId}`, { requireAuth: true }),
+    get: (postId: string, signal?: AbortSignal) =>
+      request<PostResponse>(`/posts/${postId}`, { requireAuth: true, signal }),
 
     update: (postId: string, data: UpdatePostRequest) =>
       request<PostResponse>(`/posts/${postId}`, { method: 'PATCH', body: JSON.stringify(data), requireAuth: true }),
@@ -391,20 +393,27 @@ export const api = {
       request<InitiateUploadResponse>('/media/uploads', { method: 'POST', body: JSON.stringify(data), requireAuth: true }),
 
     uploadChunk: (uploadId: string, chunk: Blob, start: number, end: number, totalSize: number) =>
-      fetchWithTimeout(buildUrl(`/media/uploads/${uploadId}`), {
+      request<UploadProgressResponse>(`/media/uploads/${uploadId}`, {
         method: 'PUT',
         headers: {
           'Content-Range': `bytes ${start}-${end}/${totalSize}`,
           'Content-Type': 'application/octet-stream',
         },
         body: chunk,
-      }).then((res) => parseResponse<UploadProgressResponse>(res)),
-
-    checkProgress: (uploadId: string) =>
-      fetchWithTimeout(buildUrl(`/media/uploads/${uploadId}`), { method: 'HEAD' }).then((res) => {
-        const range = res.headers.get('Content-Range');
-        return range ? parseInt(range.split('/').pop() || '0', 10) : 0;
+        requireAuth: true,
       }),
+
+    checkProgress: async (uploadId: string) => {
+      const token = getAccessToken();
+      if (!token) throw new ApiErrorClass('unauthorized', 'Please sign in to manage uploads.', '', 401);
+      const response = await fetchWithTimeout(buildUrl(`/media/uploads/${uploadId}`), {
+        method: 'HEAD',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) await parseResponse<void>(response);
+      const range = response.headers.get('Content-Range');
+      return range ? parseInt(range.split('/').pop() || '0', 10) : 0;
+    },
 
     completeUpload: (uploadId: string) =>
       request<CompleteUploadResponse>(`/media/uploads/${uploadId}/complete`, { method: 'POST', requireAuth: true }),
@@ -412,8 +421,11 @@ export const api = {
     get: (mediaId: string) =>
       request<MediaObject>(`/media/${mediaId}`, { requireAuth: true }),
 
-    content: (mediaId: string) =>
-      fetchWithTimeout(buildUrl(`/media/${mediaId}/content`), {}),
+    content: (mediaId: string) => {
+      const token = getAccessToken();
+      if (!token) throw new ApiErrorClass('unauthorized', 'Please sign in to view this media.', '', 401);
+      return fetchWithTimeout(buildUrl(`/media/${mediaId}/content`), { headers: { Authorization: `Bearer ${token}` } });
+    },
 
     signedUrl: (mediaId: string, expiresIn = 3600) =>
       request<SignedUrlResponse>(`/media/${mediaId}/signed-url`, {

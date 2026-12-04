@@ -3,7 +3,7 @@
  * Multi-line text input with label, error, and helper text.
  */
 
-import { forwardRef, type TextareaHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, type TextareaHTMLAttributes } from 'react';
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;

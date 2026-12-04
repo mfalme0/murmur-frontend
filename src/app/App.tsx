@@ -40,7 +40,7 @@ const queryClient = new QueryClient({
 
 // Protected route wrapper
 function AuthenticatedApp() {
-  const { isAuthenticated, isLoading, checkAuth } = useAuth();
+  const { isLoading, checkAuth } = useAuth();
 
   React.useEffect(() => {
     checkAuth();
