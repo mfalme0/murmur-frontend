@@ -210,7 +210,7 @@ function DesktopNavContent() {
       </NavLink>
 
       {/* User Info */}
-      {isAuthenticated && user && (
+      {isAuthenticated && user && user.email && (
         <div className="border-t border-[var(--color-border)] pt-4">
           <NavLink to="/profile" className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[var(--color-elevated)] transition-colors">
             <Avatar src={undefined} name={user.email} size="md" />
@@ -299,7 +299,7 @@ function MobileNavContent({ onClose }: { onClose: () => void }) {
       </NavLink>
 
       {/* User Info */}
-      {isAuthenticated && user && (
+      {isAuthenticated && user && user.email && (
         <div className="border-t border-[var(--color-border)] pt-4 space-y-2">
           <NavLink
             to="/profile"
