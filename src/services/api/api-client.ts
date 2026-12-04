@@ -420,6 +420,8 @@ export const api = {
       const range = response.headers.get('Content-Range');
       return range ? parseInt(range.split('/').pop() || '0', 10) : 0;
     },
+    // Helper for media uploads that need direct API calls
+    _buildUrl: buildUrl,
 
     completeUpload: (uploadId: string) =>
       request<CompleteUploadResponse>(`/media/uploads/${uploadId}/complete`, { method: 'POST', requireAuth: true }),
