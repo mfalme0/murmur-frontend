@@ -54,7 +54,13 @@ import {
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://murmur-api-ltvn.onrender.com';
 const API_VERSION = 'v1';
 
+// In development, use Vite proxy (/api). In production, use full URL.
+const isDev = import.meta.env.DEV;
+
 function buildUrl(path: string): string {
+  if (isDev) {
+    return `/api/${API_VERSION}${path}`;
+  }
   return `${API_BASE_URL}/api/${API_VERSION}${path}`;
 }
 
