@@ -86,7 +86,9 @@ export function ComposePage() {
   };
 
   const handleGiphySelect = (gif: GiphyGif) => {
-    setAttachments((current) => [...current, { type: 'giphy', gif }]);
+    setAttachments((current) => current.some((item) => isGiphyAttachment(item) && item.gif.id === gif.id)
+      ? current
+      : [...current, { type: 'giphy', gif }]);
   };
 
   const removeAttachment = async (attachment: AnyAttachment) => {
@@ -112,11 +114,12 @@ export function ComposePage() {
     try {
       const mediaIds: UUID[] = attachments.filter(isMediaAttachment).map((attachment) => attachment.id);
 
-      // For Giphy, we'll include the GIF URL in the content
+      // The API accepts uploaded media IDs, so preserve GIPHY embeds as a
+      // recognizable URL in the post body and render them in PostContent.
       const giphyGifs = attachments.filter(isGiphyAttachment);
       let finalContent = content.trim();
       if (giphyGifs.length > 0) {
-        const giphyUrls = giphyGifs.map((a) => `https://giphy.com/embed/${a.gif.id}`).join('\n');
+        const giphyUrls = giphyGifs.map((a) => `https://giphy.com/embed/${encodeURIComponent(a.gif.id)}`).join('\n');
         finalContent = `${finalContent}\n\n${giphyUrls}`.trim();
       }
 
@@ -160,11 +163,13 @@ export function ComposePage() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
-      {/* Composer Card */}
-      <div className="surface p-4">
-        <h1 className="mb-4 text-xl font-semibold text-[var(--color-text-primary)]">Write a post</h1>
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="mx-auto max-w-2xl px-4 py-6 sm:py-8">
+      <section className="surface overflow-hidden">
+        <header className="border-b border-[var(--color-border)] px-5 py-4 sm:px-6">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-[var(--color-text-muted)]">Share something thoughtful</p>
+          <h1 className="mt-1 text-xl font-semibold text-[var(--color-text-primary)]">Write a post</h1>
+        </header>
+        <form onSubmit={handleSubmit} className="space-y-5 p-4 sm:p-6">
           <div className="flex gap-3">
             <Avatar name={user?.email || 'User'} size="md" />
             <div className="flex-1">
@@ -182,19 +187,21 @@ export function ComposePage() {
           {attachments.length > 0 && (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Attached media">
               {attachments.map((attachment, index) => (
-                <li key={isGiphyAttachment(attachment) ? `giphy-${attachment.gif.id}` : attachment.id} className="relative overflow-hidden rounded-lg border border-[var(--color-border)]">
+                <li key={isGiphyAttachment(attachment) ? `giphy-${attachment.gif.id}` : attachment.id} className="group relative aspect-video overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-elevated)]">
                   {isGiphyAttachment(attachment) ? (
                     <img
                       src={`https://media.giphy.com/media/${attachment.gif.id}/giphy.gif`}
                       alt={attachment.gif.title || 'GIF'}
-                      className="aspect-video w-full object-cover"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <img src={attachment.previewUrl} alt={attachment.name} className="aspect-video w-full object-cover" />
+                    <img src={attachment.previewUrl} alt={attachment.name} className="h-full w-full object-cover" />
                   )}
                   <button
                     type="button"
-                    className="absolute right-2 top-2 rounded-full bg-black/75 px-2 py-1 text-xs text-white"
+                    className="absolute right-2 top-2 rounded-full bg-black/75 px-3 py-1.5 text-xs font-medium text-white opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                     onClick={() => void removeAttachment(attachment)}
                     aria-label={isGiphyAttachment(attachment) ? `Remove GIF ${index + 1}` : `Remove ${attachment.name}`}
                   >
@@ -205,7 +212,7 @@ export function ComposePage() {
             </ul>
           )}
 
-          <div className="flex items-center gap-2 pt-2 border-t border-[var(--color-border)]">
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] pt-4">
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(event) => void handleFileChange(event)} disabled={isSubmitting || isUploading} />
             <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()} disabled={isSubmitting || isUploading}>
               {isUploading ? 'Uploading…' : 'Add images'}
@@ -220,7 +227,7 @@ export function ComposePage() {
             <span className="text-sm text-[var(--color-text-muted)]">Public · Anyone can see this</span>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--color-border)]">
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--color-border)] pt-4">
             <Button type="button" variant="secondary" onClick={handleCancel} disabled={isSubmitting || isUploading}>
               Cancel
             </Button>
@@ -229,7 +236,7 @@ export function ComposePage() {
             </Button>
           </div>
         </form>
-      </div>
+      </section>
 
       {showGiphyPicker && (
         <GiphyPicker onSelect={handleGiphySelect} onClose={() => setShowGiphyPicker(false)} />

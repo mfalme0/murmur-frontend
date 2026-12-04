@@ -336,8 +336,22 @@ export const api = {
 
   // Public Feed
   public: {
-    feed: (cursor?: string, limit = 20, signal?: AbortSignal) =>
-      request<PublicFeedResponse>('/public/feed', { params: { cursor, limit }, requireAuth: false, signal }),
+    feed: async (cursor?: string, limit = 20, signal?: AbortSignal): Promise<PublicFeedResponse> => {
+      const response = await request<PublicFeedResponse & { posts?: PublicPost[] }>(
+        '/public/feed',
+        { params: { cursor, limit }, requireAuth: false, signal },
+      );
+      const items = Array.isArray(response.items)
+        ? response.items
+        : Array.isArray(response.posts) ? response.posts : [];
+
+      return {
+        ...response,
+        items: items
+          .filter((post): post is PublicPost => Boolean(post && typeof post === 'object'))
+          .map((post) => ({ ...post, media: Array.isArray(post.media) ? post.media : [] })),
+      };
+    },
 
     post: (postId: string, signal?: AbortSignal) =>
       request<PublicPost>(`/public/posts/${postId}`, { requireAuth: false, signal }),

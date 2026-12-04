@@ -12,6 +12,10 @@ import { type OwnerPrincipal, type LoginRequest, type RegisterDeviceRequest, typ
 // Auth State
 // ============================================
 
+// React StrictMode may run the provider effect twice during development. Share
+// the bootstrap request so concurrent mounts do not race auth state updates.
+let authCheckPromise: Promise<void> | null = null;
+
 export interface AuthState {
   user: OwnerPrincipal | null;
   isAuthenticated: boolean;
@@ -75,29 +79,39 @@ export const useAuthStore = create<AuthState>()(
       },
 
       checkAuth: async () => {
-        set({ isLoading: true, error: null });
-        try {
-          const accessToken = getAccessToken();
-          if (!accessToken) {
-            set({ user: null, isAuthenticated: false, isLoading: false });
-            return;
-          }
+        if (authCheckPromise) return authCheckPromise;
 
-          if (isTokenExpired()) {
-            try {
-              await refreshAccessToken();
-            } catch {
-              clearTokens();
+        authCheckPromise = (async () => {
+          set({ isLoading: true, error: null });
+          try {
+            const accessToken = getAccessToken();
+            if (!accessToken) {
               set({ user: null, isAuthenticated: false, isLoading: false });
               return;
             }
-          }
 
-          const user = await api.auth.me();
-          set({ user, isAuthenticated: true, isLoading: false });
-        } catch (error) {
-          clearTokens();
-          set({ user: null, isAuthenticated: false, isLoading: false, error: error instanceof Error ? error.message : 'Auth check failed' });
+            if (isTokenExpired()) {
+              try {
+                await refreshAccessToken();
+              } catch {
+                clearTokens();
+                set({ user: null, isAuthenticated: false, isLoading: false });
+                return;
+              }
+            }
+
+            const user = await api.auth.me();
+            set({ user, isAuthenticated: true, isLoading: false });
+          } catch (error) {
+            clearTokens();
+            set({ user: null, isAuthenticated: false, isLoading: false, error: error instanceof Error ? error.message : 'Auth check failed' });
+          }
+        })();
+
+        try {
+          await authCheckPromise;
+        } finally {
+          authCheckPromise = null;
         }
       },
     }),

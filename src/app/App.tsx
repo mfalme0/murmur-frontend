@@ -7,20 +7,19 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { ApplicationShell } from '../components/layout/ApplicationShell';
-import { AuthProvider, useAuth } from '../services/auth/AuthProvider';
+import { AuthProvider } from '../services/auth/AuthProvider';
 import { Toaster } from '../components/feedback/Toaster';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
-import { FeedPage } from '../features/feed/FeedPage';
+import { FeedPage } from '../features/feed/FeedPageWithGiphy';
 import { ComposePage } from '../features/posts/ComposePage';
-import { PostDetailPage } from '../features/posts/PostDetailPage';
+import { PostDetailPage } from '../features/posts/PostDetailPageWithGiphy';
 import { ProfilePage } from '../features/profiles/ProfilePage';
 import { ExplorePage } from '../features/search/ExplorePage';
 import { NotificationsPage } from '../features/notifications/NotificationsPage';
 import { BookmarksPage } from '../features/bookmarks/BookmarksPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { ProtectedRoute, PublicOnlyRoute } from '../components/navigation/ProtectedRoute';
-import React from 'react';
 
 // Create QueryClient
 const queryClient = new QueryClient({
@@ -38,27 +37,6 @@ const queryClient = new QueryClient({
   },
 });
 
-// Protected route wrapper
-function AuthenticatedApp() {
-  const { isLoading, checkAuth } = useAuth();
-
-  React.useEffect(() => {
-    checkAuth();
-  }, [checkAuth]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-2 border-[var(--color-border)] border-t-[var(--color-accent)]" aria-label="Loading" />
-      </div>
-    );
-  }
-
-  return (
-    <ApplicationShell />
-  );
-}
-
 function AppRoutes() {
   return (
     <Routes>
@@ -67,7 +45,7 @@ function AppRoutes() {
       <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
 
       {/* Protected routes */}
-      <Route element={<ProtectedRoute><AuthenticatedApp /></ProtectedRoute>}>
+      <Route element={<ProtectedRoute><ApplicationShell /></ProtectedRoute>}>
         <Route path="/" element={<FeedPage />} />
         <Route path="/compose" element={<ComposePage />} />
         <Route path="/posts/:postId" element={<PostDetailPage />} />

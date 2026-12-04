@@ -51,7 +51,8 @@ export function GiphyPicker({ onSelect, onClose }: GiphyPickerProps) {
   const isLoading = activeTab === 'search' ? isSearching : isTrendingLoading;
 
   return (
-    <div className="surface fixed inset-0 z-50 flex flex-col max-h-[90vh] w-full max-w-2xl mx-auto m-4 rounded-xl overflow-hidden animate-slide-up" role="dialog" aria-modal="true" aria-labelledby="giphy-title">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="surface flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden animate-slide-up" role="dialog" aria-modal="true" aria-labelledby="giphy-title">
       {/* Header */}
       <header className="flex items-center justify-between p-4 border-b border-[var(--color-border)]">
         <h2 id="giphy-title" className="text-lg font-semibold text-[var(--color-text-primary)]">Add GIF</h2>
@@ -104,7 +105,7 @@ export function GiphyPicker({ onSelect, onClose }: GiphyPickerProps) {
       </div>
 
       {/* Results Grid */}
-      <div className="flex-1 overflow-y-auto p-4" role="list" aria-label="GIF results">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4" role="list" aria-label="GIF results">
         {isLoading && (
           <div className="flex items-center justify-center h-32">
             <div className="animate-spin rounded-full h-8 w-8 border-2 border-[var(--color-border)] border-t-[var(--color-accent)]" aria-label="Loading GIFs" />
@@ -166,6 +167,7 @@ export function GiphyPicker({ onSelect, onClose }: GiphyPickerProps) {
           <span>Powered by GIPHY</span>
         </a>
       </footer>
+    </div>
     </div>
   );
 }
