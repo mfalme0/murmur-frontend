@@ -1,0 +1,300 @@
+@import "tailwindcss";
+
+@theme {
+  /* Murmur Color Palette - Dark Mode First */
+  --color-background: #0B0E11;
+  --color-surface: #121820;
+  --color-elevated: #19222B;
+  --color-border: #28343D;
+  --color-text-primary: #E8EDF2;
+  --color-text-secondary: #98A5B1;
+  --color-text-muted: #667481;
+  --color-accent: #B8F36B;
+  --color-accent-muted: #25351F;
+  --color-danger: #EF7272;
+  --color-success: #80C995;
+
+  /* Typography */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", "Fira Code", ui-monospace, monospace;
+
+  /* Spacing scale (8-point base) */
+  --spacing-0: 0;
+  --spacing-1: 0.25rem;  /* 4px */
+  --spacing-2: 0.5rem;   /* 8px */
+  --spacing-3: 0.75rem;  /* 12px */
+  --spacing-4: 1rem;     /* 16px */
+  --spacing-5: 1.25rem;  /* 20px */
+  --spacing-6: 1.5rem;   /* 24px */
+  --spacing-8: 2rem;     /* 32px */
+  --spacing-10: 2.5rem;  /* 40px */
+  --spacing-12: 3rem;    /* 48px */
+  --spacing-16: 4rem;    /* 64px */
+
+  /* Border radius */
+  --radius-sm: 0.25rem;  /* 4px */
+  --radius-md: 0.5rem;   /* 8px */
+  --radius-lg: 0.75rem;  /* 12px */
+  --radius-xl: 1rem;     /* 16px */
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
+  --transition-slow: 300ms ease;
+}
+
+/* Base styles */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+  }
+
+  /* Focus visible for accessibility */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Selection */
+  ::selection {
+    background-color: var(--color-accent-muted);
+    color: var(--color-accent);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-border);
+    border-radius: var(--radius-full);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-muted);
+  }
+}
+
+/* Utility layers for Murmur-specific components */
+@layer components {
+  /* Surface cards */
+  .surface {
+    @apply bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl;
+  }
+
+  .surface-elevated {
+    @apply bg-[var(--color-elevated)] border border-[var(--color-border)] rounded-xl shadow-lg;
+  }
+
+  /* Text styles */
+  .text-primary {
+    @apply text-[var(--color-text-primary)];
+  }
+
+  .text-secondary {
+    @apply text-[var(--color-text-secondary)];
+  }
+
+  .text-muted {
+    @apply text-[var(--color-text-muted)];
+  }
+
+  .text-accent {
+    @apply text-[var(--color-accent)];
+  }
+
+  /* Button base */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent)] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn bg-[var(--color-accent)] text-[var(--color-background)] hover:bg-[var(--color-accent)]/90 active:bg-[var(--color-accent)]/70;
+  }
+
+  .btn-secondary {
+    @apply btn bg-[var(--color-elevated)] text-[var(--color-text-primary)] border border-[var(--color-border)] hover:bg-[var(--color-border)] active:bg-[var(--color-border)]/80;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-border)];
+  }
+
+  .btn-danger {
+    @apply btn bg-[var(--color-danger)] text-white hover:bg-[var(--color-danger)]/90 active:bg-[var(--color-danger)]/70;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1.5 text-sm;
+  }
+
+  .btn-lg {
+    @apply px-6 py-3 text-base;
+  }
+
+  /* Input base */
+  .input {
+    @apply w-full px-4 py-2.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)] placeholder-[var(--color-text-muted)] transition-colors duration-150 focus:border-[var(--color-accent)] focus:outline-none focus:ring-1 focus:ring-[var(--color-accent)];
+  }
+
+  .textarea {
+    @apply input min-h-[100px] resize-y;
+  }
+
+  /* Avatar */
+  .avatar {
+    @apply inline-flex items-center justify-center rounded-full bg-[var(--color-border)] text-[var(--color-text-secondary)] font-medium overflow-hidden;
+  }
+
+  .avatar-sm {
+    @apply avatar w-8 h-8 text-xs;
+  }
+
+  .avatar-md {
+    @apply avatar w-10 h-10 text-sm;
+  }
+
+  .avatar-lg {
+    @apply avatar w-12 h-12 text-base;
+  }
+
+  .avatar-xl {
+    @apply avatar w-16 h-16 text-lg;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-accent {
+    @apply badge bg-[var(--color-accent-muted)] text-[var(--color-accent)];
+  }
+
+  .badge-muted {
+    @apply badge bg-[var(--color-elevated)] text-[var(--color-text-muted)] border border-[var(--color-border)];
+  }
+
+  /* Divider */
+  .divider {
+    @apply h-px bg-[var(--color-border)] border-0;
+  }
+
+  /* Link */
+  .link {
+    @apply text-[var(--color-accent)] hover:underline transition-colors duration-150;
+  }
+
+  /* Post content */
+  .post-content {
+    @apply text-[var(--color-text-primary)] leading-relaxed whitespace-pre-wrap break-words;
+  }
+
+  .post-content a {
+    @apply link;
+  }
+
+  .post-content code {
+    @apply font-mono text-sm bg-[var(--color-elevated)] px-1.5 py-0.5 rounded;
+  }
+
+  .post-content pre {
+    @apply bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg p-4 overflow-x-auto my-3;
+  }
+
+  .post-content pre code {
+    @apply bg-transparent p-0 text-[var(--color-text-primary)];
+  }
+
+  /* Skeleton loaders */
+  .skeleton {
+    @apply bg-[var(--color-border)] animate-pulse rounded;
+  }
+
+  .skeleton-text {
+    @apply skeleton h-4 w-full;
+  }
+
+  .skeleton-text-short {
+    @apply skeleton-text w-3/4;
+  }
+
+  .skeleton-avatar {
+    @apply skeleton rounded-full w-10 h-10;
+  }
+
+  .skeleton-button {
+    @apply skeleton h-10 w-24 rounded-lg;
+  }
+}
+
+/* Animations */
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn var(--transition-normal) ease-out;
+  }
+
+  .animate-slide-up {
+    animation: slideUp var(--transition-normal) ease-out;
+  }
+
+  .animate-slide-down {
+    animation: slideDown var(--transition-normal) ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
