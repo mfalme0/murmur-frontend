@@ -75,28 +75,29 @@ export const useAuthStore = create<AuthState>()(
       },
 
       checkAuth: async () => {
-        const accessToken = getAccessToken();
-        if (!accessToken) {
-          set({ user: null, isAuthenticated: false, isLoading: false });
-          return;
-        }
-
-        if (isTokenExpired()) {
-          try {
-            await refreshAccessToken();
-          } catch {
-            clearTokens();
+        set({ isLoading: true, error: null });
+        try {
+          const accessToken = getAccessToken();
+          if (!accessToken) {
             set({ user: null, isAuthenticated: false, isLoading: false });
             return;
           }
-        }
 
-        try {
+          if (isTokenExpired()) {
+            try {
+              await refreshAccessToken();
+            } catch {
+              clearTokens();
+              set({ user: null, isAuthenticated: false, isLoading: false });
+              return;
+            }
+          }
+
           const user = await api.auth.me();
           set({ user, isAuthenticated: true, isLoading: false });
-        } catch {
+        } catch (error) {
           clearTokens();
-          set({ user: null, isAuthenticated: false, isLoading: false });
+          set({ user: null, isAuthenticated: false, isLoading: false, error: error instanceof Error ? error.message : 'Auth check failed' });
         }
       },
     }),
