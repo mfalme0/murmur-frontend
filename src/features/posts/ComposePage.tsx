@@ -10,15 +10,33 @@ import { useToast } from '../../components/feedback/Toaster';
 import { Button } from '../../components/ui/Button';
 import { Textarea } from '../../components/ui/Textarea';
 import { Avatar } from '../../components/ui/Avatar';
+import { GiphyPicker } from '../../components/shared/GiphyPicker';
 import { useAuthStore } from '../../services/auth/auth-service';
 import { api } from '../../services/api/api-client';
 import { uploadMediaFile } from '../../services/api/media-service';
 import type { UUID } from '../../types/api';
+import type { GiphyGif } from '../../services/api/giphy-service';
 
-interface Attachment {
+interface MediaAttachment {
+  type: 'media';
   id: UUID;
   name: string;
   previewUrl: string;
+}
+
+interface GiphyAttachment {
+  type: 'giphy';
+  gif: GiphyGif;
+}
+
+type AnyAttachment = MediaAttachment | GiphyAttachment;
+
+function isMediaAttachment(a: AnyAttachment): a is MediaAttachment {
+  return a.type === 'media';
+}
+
+function isGiphyAttachment(a: AnyAttachment): a is GiphyAttachment {
+  return a.type === 'giphy';
 }
 
 export function ComposePage() {
@@ -29,7 +47,8 @@ export function ComposePage() {
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachments, setAttachments] = useState<AnyAttachment[]>([]);
+  const [showGiphyPicker, setShowGiphyPicker] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const previewUrls = useRef(new Set<string>());
   const mounted = useRef(true);
@@ -58,7 +77,7 @@ export function ComposePage() {
         }
         const previewUrl = URL.createObjectURL(file);
         previewUrls.current.add(previewUrl);
-        setAttachments((current) => [...current, { id, name: file.name, previewUrl }]);
+        setAttachments((current) => [...current, { type: 'media', id, name: file.name, previewUrl }]);
       } catch (cause) {
         if (mounted.current) error(cause instanceof Error ? cause.message : `Could not upload ${file.name}.`);
       }
@@ -66,12 +85,20 @@ export function ComposePage() {
     if (mounted.current) setIsUploading(false);
   };
 
-  const removeAttachment = async (attachment: Attachment) => {
+  const handleGiphySelect = (gif: GiphyGif) => {
+    setAttachments((current) => [...current, { type: 'giphy', gif }]);
+  };
+
+  const removeAttachment = async (attachment: AnyAttachment) => {
+    if (isGiphyAttachment(attachment)) {
+      setAttachments((current) => current.filter((item) => item !== attachment));
+      return;
+    }
     try {
       await api.media.delete(attachment.id);
       URL.revokeObjectURL(attachment.previewUrl);
       previewUrls.current.delete(attachment.previewUrl);
-      setAttachments((current) => current.filter((item) => item.id !== attachment.id));
+      setAttachments((current) => current.filter((item) => isMediaAttachment(item) && item.id !== attachment.id));
     } catch (cause) {
       error(cause instanceof Error ? cause.message : 'Could not remove this attachment.');
     }
@@ -83,16 +110,27 @@ export function ComposePage() {
 
     setIsSubmitting(true);
     try {
-      const mediaIds: UUID[] = attachments.map((attachment) => attachment.id);
-      await api.posts.create({ content: content.trim(), visibility: 'public', ...(mediaIds.length > 0 ? { media_ids: mediaIds } : {}) });
+      const mediaIds: UUID[] = attachments.filter(isMediaAttachment).map((attachment) => attachment.id);
+
+      // For Giphy, we'll include the GIF URL in the content
+      const giphyGifs = attachments.filter(isGiphyAttachment);
+      let finalContent = content.trim();
+      if (giphyGifs.length > 0) {
+        const giphyUrls = giphyGifs.map((a) => `https://giphy.com/embed/${a.gif.id}`).join('\n');
+        finalContent = `${finalContent}\n\n${giphyUrls}`.trim();
+      }
+
+      await api.posts.create({ content: finalContent, visibility: 'public', ...(mediaIds.length > 0 ? { media_ids: mediaIds } : {}) });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['public-feed'] }),
         queryClient.invalidateQueries({ queryKey: ['own-posts'] }),
       ]);
       success('Post published!');
       attachments.forEach((attachment) => {
-        URL.revokeObjectURL(attachment.previewUrl);
-        previewUrls.current.delete(attachment.previewUrl);
+        if (isMediaAttachment(attachment)) {
+          URL.revokeObjectURL(attachment.previewUrl);
+          previewUrls.current.delete(attachment.previewUrl);
+        }
       });
       setAttachments([]);
       setContent('');
@@ -107,13 +145,15 @@ export function ComposePage() {
   const handleCancel = async () => {
     if ((content.trim() || attachments.length > 0) && !confirm('Discard this post and its attachments?')) return;
     for (const attachment of attachments) {
-      try {
-        await api.media.delete(attachment.id);
-      } catch {
-        error(`Could not remove uploaded image ${attachment.name}.`);
+      if (isMediaAttachment(attachment)) {
+        try {
+          await api.media.delete(attachment.id);
+        } catch {
+          error(`Could not remove uploaded image ${attachment.name}.`);
+        }
+        URL.revokeObjectURL(attachment.previewUrl);
+        previewUrls.current.delete(attachment.previewUrl);
       }
-      URL.revokeObjectURL(attachment.previewUrl);
-      previewUrls.current.delete(attachment.previewUrl);
     }
     setAttachments([]);
     navigate('/');
@@ -140,11 +180,26 @@ export function ComposePage() {
           </div>
 
           {attachments.length > 0 && (
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Attached images">
-              {attachments.map((attachment) => (
-                <li key={attachment.id} className="relative overflow-hidden rounded-lg border border-[var(--color-border)]">
-                  <img src={attachment.previewUrl} alt={attachment.name} className="aspect-video w-full object-cover" />
-                  <button type="button" className="absolute right-2 top-2 rounded-full bg-black/75 px-2 py-1 text-xs text-white" onClick={() => void removeAttachment(attachment)} aria-label={`Remove ${attachment.name}`}>Remove</button>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Attached media">
+              {attachments.map((attachment, index) => (
+                <li key={isGiphyAttachment(attachment) ? `giphy-${attachment.gif.id}` : attachment.id} className="relative overflow-hidden rounded-lg border border-[var(--color-border)]">
+                  {isGiphyAttachment(attachment) ? (
+                    <img
+                      src={`https://media.giphy.com/media/${attachment.gif.id}/giphy.gif`}
+                      alt={attachment.gif.title || 'GIF'}
+                      className="aspect-video w-full object-cover"
+                    />
+                  ) : (
+                    <img src={attachment.previewUrl} alt={attachment.name} className="aspect-video w-full object-cover" />
+                  )}
+                  <button
+                    type="button"
+                    className="absolute right-2 top-2 rounded-full bg-black/75 px-2 py-1 text-xs text-white"
+                    onClick={() => void removeAttachment(attachment)}
+                    aria-label={isGiphyAttachment(attachment) ? `Remove GIF ${index + 1}` : `Remove ${attachment.name}`}
+                  >
+                    Remove
+                  </button>
                 </li>
               ))}
             </ul>
@@ -154,6 +209,12 @@ export function ComposePage() {
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(event) => void handleFileChange(event)} disabled={isSubmitting || isUploading} />
             <Button type="button" variant="ghost" size="sm" onClick={() => fileInput.current?.click()} disabled={isSubmitting || isUploading}>
               {isUploading ? 'Uploading…' : 'Add images'}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setShowGiphyPicker(true)} disabled={isSubmitting || isUploading}>
+              <svg className="w-4 h-4 mr-1.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+              </svg>
+              <span>GIF</span>
             </Button>
             <div className="flex-1" />
             <span className="text-sm text-[var(--color-text-muted)]">Public · Anyone can see this</span>
@@ -169,6 +230,10 @@ export function ComposePage() {
           </div>
         </form>
       </div>
+
+      {showGiphyPicker && (
+        <GiphyPicker onSelect={handleGiphySelect} onClose={() => setShowGiphyPicker(false)} />
+      )}
     </div>
   );
 }
